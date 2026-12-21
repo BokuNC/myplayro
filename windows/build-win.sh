@@ -9,6 +9,7 @@ if [ -n "${USERPROFILE:-}" ]; then
 	[ -d "$WIN_HOME/.cargo" ] && export CARGO_HOME="${CARGO_HOME:-$WIN_HOME/.cargo}"
 	[ -d "$WIN_HOME/.rustup" ] && export RUSTUP_HOME="${RUSTUP_HOME:-$WIN_HOME/.rustup}"
 fi
+[ -n "${CARGO_HOME:-}" ] && [ -d "$CARGO_HOME/bin" ] && export PATH="$CARGO_HOME/bin:$PATH"
 
 OUT="$BUILD/windows"
 PKG="${NOSTALRE_WIN_OUT:-$OUT/PlayRO}"
