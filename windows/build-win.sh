@@ -2,13 +2,12 @@
 set -euo pipefail
 
 WIN_DIR="$(cd "$(dirname "$0")" && pwd)"
-source "$WIN_DIR/../ios/scripts/common.sh"
-
-if [ -n "${USERPROFILE:-}" ]; then
+if [ -n "${USERPROFILE:-}" ] && command -v cygpath >/dev/null 2>&1; then
 	WIN_HOME="$(cygpath -u "$USERPROFILE")"
 	[ -d "$WIN_HOME/.cargo" ] && export CARGO_HOME="${CARGO_HOME:-$WIN_HOME/.cargo}"
 	[ -d "$WIN_HOME/.rustup" ] && export RUSTUP_HOME="${RUSTUP_HOME:-$WIN_HOME/.rustup}"
 fi
+source "$WIN_DIR/../ios/scripts/common.sh"
 [ -n "${CARGO_HOME:-}" ] && [ -d "$CARGO_HOME/bin" ] && export PATH="$CARGO_HOME/bin:$PATH"
 
 OUT="$BUILD/windows"

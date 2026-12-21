@@ -2,14 +2,13 @@
 set -euo pipefail
 
 WIN_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-source "$WIN_DIR/../ios/scripts/common.sh"
-
 # Reuse Rust from the Windows user profile if CARGO_HOME/RUSTUP_HOME were not set externally
-if [ -n "${USERPROFILE:-}" ]; then
+if [ -n "${USERPROFILE:-}" ] && command -v cygpath >/dev/null 2>&1; then
 	WIN_HOME="$(cygpath -u "$USERPROFILE")"
 	[ -d "$WIN_HOME/.cargo" ] && export CARGO_HOME="${CARGO_HOME:-$WIN_HOME/.cargo}"
 	[ -d "$WIN_HOME/.rustup" ] && export RUSTUP_HOME="${RUSTUP_HOME:-$WIN_HOME/.rustup}"
 fi
+source "$WIN_DIR/../ios/scripts/common.sh"
 
 RATHENA="${PLAYRO_WIN_RATHENA:-$RATHENA}"
 if command -v x86_64-w64-mingw32-g++ >/dev/null 2>&1; then
