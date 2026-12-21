@@ -706,7 +706,6 @@ impl Hud {
             chat_tapped: false,
             chat_area: None,
             map_collapsed: false,
-            portrait_map_compact: false,
             levelup_area: None,
             deck_button: None,
         }
