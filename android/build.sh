@@ -284,12 +284,12 @@ PYEOF
 		mkdir -p "$dir"
 		if command -v sips >/dev/null 2>&1; then
 			sips -z "${px%%:*}" "${px%%:*}" "$icon" --out "$dir/ic_launcher.png" >/dev/null
-			sips -z "${px##:*}" "${px##:*}" "$IOS_DIR/assets/app-icon-android-foreground.png" --out "$dir/ic_launcher_foreground.png" >/dev/null
-			sips -z "${px##:*}" "${px##:*}" "$IOS_DIR/assets/app-icon-android-background.png" --out "$dir/ic_launcher_background.png" >/dev/null
+			sips -z "${px##*:}" "${px##*:}" "$IOS_DIR/assets/app-icon-android-foreground.png" --out "$dir/ic_launcher_foreground.png" >/dev/null
+			sips -z "${px##*:}" "${px##*:}" "$IOS_DIR/assets/app-icon-android-background.png" --out "$dir/ic_launcher_background.png" >/dev/null
 		else
 			python3 - "$icon" "$dir/ic_launcher.png" "${px%%:*}" \
 				"$IOS_DIR/assets/app-icon-android-foreground.png" "$dir/ic_launcher_foreground.png" \
-				"$IOS_DIR/assets/app-icon-android-background.png" "$dir/ic_launcher_background.png" "${px##:*}" <<'PYEOF'
+				"$IOS_DIR/assets/app-icon-android-background.png" "$dir/ic_launcher_background.png" "${px##*:}" <<'PYEOF'
 import sys, struct, zlib
 from pathlib import Path
 
