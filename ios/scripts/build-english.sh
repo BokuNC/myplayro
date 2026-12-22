@@ -22,7 +22,7 @@ echo "ROenglishRE $(git -C "$out/ROenglishRE" log -1 --format='%H %ci')"
 # (it reads rAthena's skill db from ../server/db/re beside its scripts/ folder: a link to this repo's server/)
 importer="$out/importer/scripts/import-english.py"
 mkdir -p "$out/importer/scripts"
-ln -sfn "$RATHENA" "$out/importer/server"
+[ -e "$out/importer/server" ] || ln -sfn "$RATHENA" "$out/importer/server"
 importer_rev=9a7cfa579c3e6eb9a55102048ffc434b3b931127
 importer_sha256=ed306bc1f299bae987d54ac344f8ed66d998e8d0d51aa8ff2711297e81e087cb
 if ! echo "$importer_sha256  $importer" | shasum -a 256 -c >/dev/null 2>&1; then
