@@ -36,7 +36,7 @@ if [ ! -x "$out/bin/luac5.1" ]; then
 	curl -fsSLo "$src/lua-5.1.5.tar.gz" https://www.lua.org/ftp/lua-5.1.5.tar.gz
 	echo "2640fc56a795f29d28ef15e13c34a47e223960b0240e8cb0a82d9b0738695333  $src/lua-5.1.5.tar.gz" | shasum -a 256 -c
 	tar xzf "$src/lua-5.1.5.tar.gz" -C "$src"
-	(cd "$src/lua-5.1.5/src" && cc -O2 -DLUA_USE_POSIX -o "$out/bin/luac5.1" luac.c print.c \
+	(cd "$src/lua-5.1.5/src" && cc -O2 -o "$out/bin/luac5.1" luac.c print.c \
 		$(ls l*.c | grep -v -E '^(lua|luac)\.c$') -lm)
 fi
 "$out/bin/luac5.1" -v
