@@ -1,0 +1,107 @@
+name: Build macOS & iOS (Unsigned)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    name: macOS (Apple Silicon)
+    runs-on: macos-15
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Xcode & install dependencies
+        run: |
+          xcodebuild -version
+          which cmake || brew install cmake
+          python3 -c "import yaml" 2>/dev/null || pip3 install --user pyyaml || pip3 install --break-system-packages pyyaml
+
+      - name: Install rustup (if missing)
+        run: |
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          fi
+
+      - name: Build English translation data
+        run: ./ios/scripts/build-english.sh
+
+      - name: Build macOS app
+        env:
+          DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+        run: ./mac/build.sh
+
+      - name: Archive PlayRO.app
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent build/mac/PlayRO.app build/mac/PlayRO-macOS.zip
+          ls -lh build/mac/PlayRO-macOS.zip
+          shasum -a 256 build/mac/PlayRO-macOS.zip
+
+      - name: Upload macOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PlayRO-macOS-arm64
+          path: build/mac/PlayRO-macOS.zip
+          if-no-files-found: error
+
+  ios-unsigned:
+    name: iOS (Unsigned IPA for Sideload)
+    runs-on: macos-15
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Xcode & install dependencies
+        run: |
+          xcodebuild -version
+          which cmake || brew install cmake
+          python3 -c "import yaml" 2>/dev/null || pip3 install --user pyyaml || pip3 install --break-system-packages pyyaml
+
+      - name: Install rustup (if missing)
+        run: |
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          fi
+
+      - name: Build English translation data
+        run: ./ios/scripts/build-english.sh
+
+      - name: Build iOS server frameworks
+        env:
+          DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+        run: ./ios/scripts/build-servers.sh device
+
+      - name: Build iOS client
+        env:
+          DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+        run: ./ios/scripts/build-client.sh device
+
+      - name: Package unsigned iOS app
+        env:
+          DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+        run: ./ios/scripts/package.sh device
+
+      - name: Create unsigned IPA
+        run: |
+          rm -rf build/ipa
+          mkdir -p build/ipa/Payload
+          cp -R build/app-device/*.app build/ipa/Payload/
+          (cd build/ipa && zip -qry ../PlayRO-iOS-unsigned.ipa Payload)
+          ls -lh build/PlayRO-iOS-unsigned.ipa
+          shasum -a 256 build/PlayRO-iOS-unsigned.ipa
+
+      - name: Upload iOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PlayRO-iOS-unsigned-ipa
+          path: build/PlayRO-iOS-unsigned.ipa
+          if-no-files-found: error
