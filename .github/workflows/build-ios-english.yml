@@ -1,0 +1,85 @@
+name: Build iOS (English, Unsigned)
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: 'macOS arm64 runner label'
+        required: true
+        type: choice
+        default: macos-latest
+        options:
+          - macos-latest
+          - macos-26
+          - macos-15
+
+permissions:
+  contents: read
+
+jobs:
+  ios-english-unsigned:
+    name: iOS with English Data (Unsigned IPA)
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Xcode & install dependencies
+        run: |
+          xcodebuild -version
+          which cmake || brew install cmake
+          python3 -c "import yaml" 2>/dev/null || pip3 install --user pyyaml || pip3 install --break-system-packages pyyaml
+
+      - name: Install rustup (if missing)
+        run: |
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          fi
+
+      - name: Build English translation data
+        run: |
+          ./ios/scripts/build-english.sh
+          test -d build/english/game-data/data
+          echo "english files: $(find build/english/game-data/data -type f | wc -l | tr -d ' ')"
+
+      - name: Build iOS server frameworks
+        env:
+          DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+        run: ./ios/scripts/build-servers.sh device
+
+      - name: Build iOS client
+        env:
+          DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+        run: ./ios/scripts/build-client.sh device
+
+      - name: Package unsigned iOS app
+        env:
+          DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+        run: ./ios/scripts/package.sh device
+
+      - name: Bundle English translation into iOS app
+        run: |
+          APP_DIR="$(echo build/app-device/*.app)"
+          test -d "$APP_DIR"
+          mkdir -p "$APP_DIR/english"
+          cp -R build/english/game-data/data "$APP_DIR/english/data"
+          echo "bundled english files: $(find "$APP_DIR/english/data" -type f | wc -l | tr -d ' ')"
+
+      - name: Create unsigned IPA
+        run: |
+          rm -rf build/ipa
+          mkdir -p build/ipa/Payload
+          cp -R build/app-device/*.app build/ipa/Payload/
+          (cd build/ipa && zip -qry ../PlayRO-iOS-english-unsigned.ipa Payload)
+          ls -lh build/PlayRO-iOS-english-unsigned.ipa
+          shasum -a 256 build/PlayRO-iOS-english-unsigned.ipa
+
+      - name: Upload iOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PlayRO-iOS-english-unsigned-ipa
+          path: build/PlayRO-iOS-english-unsigned.ipa
+          if-no-files-found: error

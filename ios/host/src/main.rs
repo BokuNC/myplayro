@@ -682,8 +682,10 @@ fn write_config(
 /// d48: then the bundle's own extra data (`extra-data/data`: the Classic Payon maps, their minimaps and table rows,
 /// ios/scripts/package.sh); a name the game folder already has keeps the game folder's file.
 fn loose_files(dirs: &Dirs) -> Option<PathBuf> {
-    let bundled = std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join("extra-data/data")));
-    let roots: Vec<PathBuf> = [Some(dirs.game.join("data")), bundled]
+    let exe_dir = std::env::current_exe().ok().and_then(|e| e.parent().map(Path::to_path_buf));
+    let english = exe_dir.as_ref().map(|d| d.join("english/data"));
+    let bundled = exe_dir.map(|d| d.join("extra-data/data"));
+    let roots: Vec<PathBuf> = [Some(dirs.game.join("data")), english, bundled]
         .into_iter()
         .flatten()
         .filter(|p| p.is_dir())
