@@ -19,7 +19,7 @@ on:
         default: macos-latest
         options:
           - macos-latest
-          - macos-14
+          - macos-26
           - macos-15
 
 permissions:
