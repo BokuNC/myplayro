@@ -2,6 +2,25 @@ name: Build macOS & iOS (Unsigned)
 
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: 'Platform to build (runs one runner at a time to reduce queue waits)'
+        required: true
+        type: choice
+        default: both
+        options:
+          - both
+          - macos
+          - ios
+      runner:
+        description: 'macOS arm64 runner label'
+        required: true
+        type: choice
+        default: macos-latest
+        options:
+          - macos-latest
+          - macos-14
+          - macos-15
 
 permissions:
   contents: read
@@ -9,7 +28,8 @@ permissions:
 jobs:
   macos:
     name: macOS (Apple Silicon)
-    runs-on: macos-15
+    if: ${{ inputs.platform == 'macos' || inputs.platform == 'both' }}
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 60
 
     steps:
@@ -52,7 +72,9 @@ jobs:
 
   ios-unsigned:
     name: iOS (Unsigned IPA for Sideload)
-    runs-on: macos-15
+    needs: macos
+    if: ${{ always() && !cancelled() && (inputs.platform == 'ios' || inputs.platform == 'both') }}
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 60
 
     steps:
